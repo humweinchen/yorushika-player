@@ -8,7 +8,8 @@ The profile shows the first 50 Spotify playlists. Google exposes playlists owned
 
 Configure either or both services. Keep credentials out of source control.
 
-- In the [Spotify dashboard](https://developer.spotify.com/dashboard), create a Web API app. Register `http://127.0.0.1/callback` without a port for Spotify's dynamic loopback redirect. Set `SPOTIFY_CLIENT_ID`. Add authorized users if your app is in development mode.
+- Spotify is preconfigured. Leave port 3000 free for sign-in at `http://127.0.0.1:3000/callback`. Access depends on the Spotify app’s tier and authorized users.
+- Optional custom Spotify client — In the [Spotify dashboard](https://developer.spotify.com/dashboard), create a Web API app. Register `http://127.0.0.1/callback` without a port for Spotify's dynamic loopback redirect. Set `SPOTIFY_CLIENT_ID`. Add authorized users if your app is in development mode.
 - In [Google Cloud](https://console.cloud.google.com/), enable YouTube Data API v3, configure the OAuth consent screen and create a **Desktop app** OAuth client. Download its JSON file and select it when prompted by Connect account. The profile shares the existing playlist importer’s encrypted Google connection. Add test users while in testing mode. Google may require verification before public use.
 
-Run `npm start` from that environment for development. Both services use browser authorization with PKCE and a temporary loopback port. Spotify sign-in times out after two minutes. Spotify access stays in memory until disconnect, expiry or app exit. Google sign-in persists using system encryption. Disconnect clears local access. To revoke permission, remove the app from your provider's account settings.
+Run `npm start` from that environment for development. Both services use browser authorization with PKCE and a local callback. Spotify sign-in times out after two minutes. Spotify access stays in memory until disconnect, expiry or app exit. Google sign-in persists using system encryption. Disconnect clears local access. To revoke permission, remove the app from your provider's account settings.

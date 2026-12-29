@@ -16,6 +16,8 @@ const event = {senderFrame:frame, sender:{mainFrame:frame}};
         opened = target;
         return;
       }
+      assert.equal(query.get('client_id'), 'a69101b6626f47cc829dacc4df5a0f75');
+      assert.equal(query.get('redirect_uri'), 'http://127.0.0.1:3000/callback');
       challenge = query.get('code_challenge');
       const callback = new URL(query.get('redirect_uri'));
       callback.searchParams.set('code','test');
@@ -25,15 +27,15 @@ const event = {senderFrame:frame, sender:{mainFrame:frame}};
     }};
     t.mock.method(globalThis, 'fetch', async (url, options) => {
       if (options.body) {
+        assert.equal(options.body.has('client_secret'), false);
+        assert.equal(options.body.get('redirect_uri'), 'http://127.0.0.1:3000/callback');
         assert.equal(createHash('sha256').update(options.body.get('code_verifier')).digest('base64url'), challenge);
         return Response.json({access_token:'mock', expires_in:3600});
       }
       assert.equal(options.headers.Authorization,'Bearer mock');
       return Response.json({items:[{id:'abc',name:'A'}]});
     });
-    registerSpotify({handle:(_,fn)=>handler=fn},shell,frame.url,{
-      SPOTIFY_CLIENT_ID:'s'
-    });
+    registerSpotify({handle:(_,fn)=>handler=fn},shell,frame.url,{});
     const call = (action,id) => handler(event,action,id);
     await assert.rejects(handler({},'connect'));
     assert.deepEqual(await call('connect'),{status:'connected'});

@@ -29,7 +29,7 @@ async function authorize(config, openExternal) {
         if (code) resolve(code);
         else reject(new Error('Cancelled'));
       });
-      server.listen(0, '127.0.0.1', () => {
+      server.listen(config.port, '127.0.0.1', () => {
         redirect_uri = 'http://127.0.0.1:' + server.address().port + '/callback';
         const query = new URLSearchParams({
           client_id: config.id, redirect_uri, state, response_type: 'code', scope: config.scope,
@@ -54,7 +54,9 @@ async function authorize(config, openExternal) {
 
 function registerSpotify(ipcMain, shell, entryUrl, env = process.env) {
   const config = {
-    id: env.SPOTIFY_CLIENT_ID,
+    id: env.SPOTIFY_CLIENT_ID || 'a69101b6626f47cc829dacc4df5a0f75',
+    // Custom clients retain their existing dynamic loopback registration.
+    port: env.SPOTIFY_CLIENT_ID ? 0 : 3000,
     auth: 'https://accounts.spotify.com/authorize', token: 'https://accounts.spotify.com/api/token',
     scope: 'playlist-read-private playlist-read-collaborative',
     api: 'https://api.spotify.com/v1/me/playlists?limit=50',
