@@ -35,7 +35,7 @@ async function authorize(config, openExternal) {
           client_id: config.id, redirect_uri, state, response_type: 'code', scope: config.scope,
           code_challenge_method: 'S256', code_challenge: createHash('sha256').update(verifier).digest('base64url')
         });
-        openExternal(config.auth + '?' + query).catch(reject);
+        openExternal(config.auth + '?' + query).catch(() => reject(new Error('Browser')));
       });
     });
     return await request(config.token, {
@@ -92,7 +92,11 @@ function registerSpotify(ipcMain, shell, entryUrl, env = process.env) {
         }))};
       }
       return {status:'connected'};
-    } catch {
+    } catch (error) {
+      if (error.code === 'EADDRINUSE' && config.port === 3000) return {status:'busy'};
+      if (error.message === 'Browser') return {status:'browser'};
+      if (error.message === 'Timeout') return {status:'timeout'};
+      if (error.message === 'Cancelled') return {status:'offline'};
       return {status:'error'};
     }
   });

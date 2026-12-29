@@ -4,20 +4,20 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import vm from 'node:vm';
 const require=createRequire(import.meta.url),ts=require('typescript');
-function environment(){
+function environment(streaming){
   const created=[];
   class Element {
     children=[];hidden=false;isConnected=true;classList={add(){}};attributes={};events={};dataset={};
     append(...items){this.children.push(...items);}replaceChildren(...items){this.children=items;}
     setAttribute(k,v){this.attributes[k]=v;}addEventListener(k,v){this.events[k]=v;}
-    before(){}after(){}contains(node){return this===node||this.children.includes(node);}querySelectorAll(){return [];}
+    focus(){}before(){}after(){}contains(node){return this===node||this.children.includes(node);}querySelectorAll(){return [];}
   }
   const avatar=new Element();
   const document={createElement:tag=>{const node=new Element();node.tag=tag;created.push(node);return node;},
     querySelector:()=>avatar,addEventListener(){}};
   let calls=0;
   const status=()=>{calls++;throw Error('unexpected login check');};
-  const context={document,localStorage:{getItem:()=>null},window:{addEventListener(){},netease:{status,playlists:status},platformAccounts:{status,playlists:status}}};
+  const context={document,localStorage:{getItem:()=>null},window:{streaming,addEventListener(){},netease:{status,playlists:status},platformAccounts:{status,playlists:status}}};
   const modules=new Map();
   function load(name){
     if(modules.has(name))return modules.get(name);
@@ -52,4 +52,27 @@ test('主页仅展示 Spotify 和 YouTube Music，不发起三平台状态或歌
   await Promise.resolve();assert.equal(x.calls(),0);
   assert.ok(x.created.some(node=>node.textContent==='我的主页'));
   assert.deepEqual(x.created.filter(node=>node.tag==='h3').map(node=>node.textContent),['Spotify','YouTube Music']);
+});
+
+test('disconnected provider tabs start Spotify or guide Google setup before file selection',async()=>{
+  const calls=[];
+  const x=environment({async account(provider,action){
+    calls.push(provider+'-'+action);
+    return {status:action==='connect'?'browser':'offline'};
+  }});
+  x.load('shell/profile-view').mountProfileView(new x.Element());
+  const settle=()=>new Promise(resolve=>setImmediate(resolve));
+  await settle();
+  assert.ok(!calls.includes('spotify-connect'));
+  x.created.find(node=>node.dataset.platform==='spotify').onclick();
+  await settle();
+  assert.equal(calls.filter(call=>call==='spotify-connect').length,1);
+  assert.match(x.created.find(node=>node.className==='profile-playlists').textContent,/浏览器|browser/i);
+  x.created.find(node=>node.dataset.platform==='youtube').onclick();
+  await settle();
+  assert.ok(!calls.includes('youtube-connect'));
+  assert.ok(x.created.some(node=>node.textContent?.includes('YouTube Data API v3')));
+  x.created.find(node=>node.tag==='button'&&node.textContent?.includes('OAuth JSON')).onclick();
+  await settle();
+  assert.ok(calls.includes('youtube-connect'));
 });

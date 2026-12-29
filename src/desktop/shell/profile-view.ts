@@ -16,17 +16,21 @@ export interface ProfileLikedDeps {
 const NAMES = { spotify: 'Spotify', youtube: 'YouTube Music' };
 type Provider = keyof typeof NAMES;
 type Result = {
-  status: 'connected' | 'offline' | 'unconfigured' | 'pending' | 'error';
+  status: 'connected' | 'offline' | 'unconfigured' | 'pending' | 'error' | 'busy' | 'browser' | 'timeout';
   lists?: {id: string; name: string}[];
 };
 declare global {
   interface Window {
     streaming: {
+      setupGoogle(): Promise<void>;
       account(provider: Provider, action: 'status' | 'connect' | 'disconnect' | 'list' | 'open', id?: string): Promise<Result>;
     };
   }
 }
 const messages = {
+  busy: '端口 3000 已被占用。请关闭使用它的应用，然后重试。',
+  browser: '无法打开浏览器。请检查系统默认浏览器后重试。',
+  timeout: '登录超时。请重试并在两分钟内完成登录。',
   connected: '已连接',
   offline: '请先连接账号',
   pending: '请在浏览器中完成登录',
@@ -108,7 +112,8 @@ export function mountProfileView(
   let platform: Provider | 'liked' = likedDeps?.api.likedTracks ? 'liked' : 'spotify';
   let generation = 0;
   const panels = new Map<Provider, (result: Result) => void>();
-  const load = async () => {
+  const startSignIn = new Map<Provider, () => void>();
+  const load = async (selected = false) => {
     const active = platform;
     const request = ++generation;
     for (const b of tabs.querySelectorAll<HTMLButtonElement>('button')) {
@@ -177,6 +182,10 @@ export function mountProfileView(
 
       const result = await window.streaming.account(active, 'list');
       if (!content.isConnected || request !== generation) return;
+      if (selected && result.status === 'offline') {
+        startSignIn.get(active)?.();
+        return;
+      }
       if (result.status !== 'error') panels.get(active)?.(result);
       content.replaceChildren();
       if (!result.lists?.length) {
@@ -233,7 +242,7 @@ export function mountProfileView(
     b.textContent = NAMES[id];
     b.onclick = () => {
       platform = id;
-      void load();
+      void load(true);
     };
     tabs.append(b);
 
@@ -249,13 +258,46 @@ export function mountProfileView(
     panel.append(name, status, button);
     accounts.append(panel);
     let revision = 0;
+    let working = false;
+    const showSetup = () => {
+      platform = id;
+      generation++;
+      content.replaceChildren();
+      const instructions = document.createElement('p');
+      instructions.textContent = uiTextTW('在 Google Cloud 启用 YouTube Data API v3，配置 OAuth 同意屏幕并添加测试用户。创建桌面应用 OAuth 客户端，下载 JSON 文件，选择文件后在浏览器中登录。');
+      const cloud = document.createElement('button');
+      cloud.type = 'button';
+      cloud.className = 'quiet';
+      cloud.textContent = 'Google Cloud ↗';
+      cloud.onclick = async () => {
+        try { await window.streaming.setupGoogle(); }
+        catch { instructions.textContent = uiTextTW(messages.browser); }
+      };
+      const choose = document.createElement('button');
+      choose.type = 'button';
+      choose.className = 'primary';
+      choose.textContent = uiTextTW('选择 Google OAuth JSON');
+      choose.onclick = () => {
+        choose.disabled = true;
+        void update('connect').finally(() => { choose.disabled = false; });
+      };
+      content.append(instructions, cloud, choose);
+      choose.focus();
+    };
+    const begin = () => {
+      if (working) return;
+      if (id === 'youtube') showSetup();
+      else void update('connect');
+    };
+    startSignIn.set(id, begin);
     const render = (result: Result) => {
+      if (working) return;
       revision++;
       const connected = result.status === 'connected';
       status.textContent = uiTextTW(messages[result.status]);
       button.disabled = ['pending', 'unconfigured'].includes(result.status);
       button.textContent = uiTextTW(connected ? '断开连接' : '连接账号');
-      button.onclick = () => void update(connected ? 'disconnect' : 'connect');
+      button.onclick = connected ? () => void update('disconnect') : begin;
       if (result.status === 'pending') {
         const current = revision;
         setTimeout(() => {
@@ -264,17 +306,31 @@ export function mountProfileView(
       }
     };
     const update = async (action: 'status' | 'connect' | 'disconnect') => {
+      if (working) return;
+      working = action !== 'status';
+      if (working) generation++;
       const current = ++revision;
       button.disabled = true;
-      if (action === 'connect') status.textContent = uiTextTW(messages.pending);
+      if (action === 'connect') {
+        status.textContent = uiTextTW(messages.pending);
+        if (id === 'spotify' && platform === id) content.textContent = status.textContent;
+      }
       try {
         const result = await window.streaming.account(id, action);
         if (revision !== current || !panel.isConnected) return;
+        working = false;
         render(result);
-        if (action === 'connect' && result.status === 'connected') platform = id;
+        if (action === 'connect' && result.status !== 'connected') {
+          if (platform === id && id === 'spotify') content.textContent = uiTextTW(messages[result.status]);
+          return;
+        }
+        if (action === 'connect') platform = id;
         if (action !== 'status' && platform === id) void load();
       } catch {
+        working = false;
+        if (current !== revision) return;
         render({status:'error'});
+        if (platform === id && id === 'spotify') content.textContent = uiTextTW(messages.error);
       }
     };
     panels.set(id, render);

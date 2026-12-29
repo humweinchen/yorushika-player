@@ -1,4 +1,9 @@
 export const supplementalTranslations:Record<string,readonly [string,string]> = {
+  "端口 3000 已被占用。请关闭使用它的应用，然后重试。": ["ポート 3000 を使用中のアプリを閉じて再試行してください。", "Port 3000 is busy. Close the app using it and try again."],
+  "无法打开浏览器。请检查系统默认浏览器后重试。": ["既定のブラウザを確認して再試行してください。", "Couldn’t open your browser. Check your default browser and try again."],
+  "登录超时。请重试并在两分钟内完成登录。": ["時間切れです。再試行して2分以内にログインしてください。", "Sign-in timed out. Try again and finish within two minutes."],
+  "在 Google Cloud 启用 YouTube Data API v3，配置 OAuth 同意屏幕并添加测试用户。创建桌面应用 OAuth 客户端，下载 JSON 文件，选择文件后在浏览器中登录。": ["Google Cloud で YouTube Data API v3 を有効にし、OAuth 同意画面とテストユーザーを設定します。デスクトップアプリ用の OAuth クライアントを作成し、JSON をダウンロードして選択し、ブラウザでログインしてください。", "In Google Cloud, enable YouTube Data API v3. Configure the OAuth consent screen and add your Google account as a test user. Create a Desktop app OAuth client and download its JSON file. Select that file below, then sign in through your browser."],
+  "选择 Google OAuth JSON": ["Google OAuth JSON を選択", "Choose Google OAuth JSON"],
   "请先连接账号": ["先にアカウントを接続してください", "Connect your account first"],
   "请在浏览器中完成登录": ["ブラウザでログインしてください", "Finish signing in through your browser"],
   "操作失败，请重试或重新连接账号": ["再試行するか、再接続してください", "Please retry or reconnect your account"],

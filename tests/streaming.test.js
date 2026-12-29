@@ -79,3 +79,9 @@ test('profile reuses the YouTube Music importer account', async () => {
   assert.equal(opened,'PL123');
   assert.equal((await call('disconnect')).status,'offline');
 });
+
+test('Spotify reports browser launch failures and releases the callback port',async()=>{
+  let handler;
+  registerSpotify({handle:(_,fn)=>handler=fn},{async openExternal(){throw Error('failed');}},frame.url,{});
+  for(let i=0;i<2;i++) assert.equal((await handler(event,'connect')).status,'browser');
+});

@@ -150,6 +150,7 @@ function registerYouTubeMusic(dataDir, entryUrl) {
         if (event.senderFrame !== event.sender.mainFrame || event.senderFrame?.url !== entryUrl) throw new Error(text('无效的操作来源。', '無效的操作來源。'));
         return fn(...args);
     });
+    handle('setup', () => shell.openExternal('https://console.cloud.google.com/apis/library/youtube.googleapis.com'));
     handle('info', async () => Boolean(await read()));
     handle('validate', input => playlistId(input));
     handle('preview', async input => {
