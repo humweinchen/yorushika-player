@@ -95,7 +95,7 @@ contextBridge.exposeInMainWorld('interfacePreferences', {
   defaultLanguage: process.argv.includes('--yorushika-default-language=zh-TW') ? 'zh-TW' : 'zh-CN',
   setLanguage: (language: string) => ipcRenderer.send('window:interface-language', language),
 });
-contextBridge.exposeInMainWorld('youtubeMusic', {
+const youtubeMusic = {
   info: () => ipcRenderer.invoke('youtube-music:info'),
   validate: (input: string) => ipcRenderer.invoke('youtube-music:validate', input),
   preview: (input: string) => ipcRenderer.invoke('youtube-music:preview', input),
@@ -105,7 +105,8 @@ contextBridge.exposeInMainWorld('youtubeMusic', {
   unlink: () => ipcRenderer.invoke('youtube-music:unlink'),
   playlists: () => ipcRenderer.invoke('youtube-music:playlists'),
   tracks: (id: string) => ipcRenderer.invoke('youtube-music:tracks', id),
-});
+};
+contextBridge.exposeInMainWorld('youtubeMusic', youtubeMusic);
 
 import type { CollectionApi } from '../shared/collection';
 const collection: CollectionApi = {
@@ -247,4 +248,20 @@ contextBridge.exposeInMainWorld('localKana', {
 contextBridge.exposeInMainWorld('onlineLyricDictionary', {
   lookUp: (term:string) => ipcRenderer.invoke('lyric-word:online',term),
   openSource: (revision:number) => ipcRenderer.invoke('lyric-word:source',revision),
+});
+
+contextBridge.exposeInMainWorld('streaming', {
+  async account(provider: string, action: string, id?: string) {
+    if (provider === 'spotify') return ipcRenderer.invoke('spotify:account', action, id);
+    if (provider !== 'youtube') throw new Error('Unknown provider');
+    if (action === 'connect' && !await youtubeMusic.link()) return {status:'offline'};
+    if (action === 'disconnect') await youtubeMusic.unlink();
+    if (!await youtubeMusic.info()) return {status:'offline'};
+    if (action === 'open' && id) await youtubeMusic.openPlaylist(id);
+    if (action === 'list') {
+      const lists = await youtubeMusic.playlists();
+      return {status:'connected', lists:lists.map(({id,title}: {id:string; title:string}) => ({id,name:title}))};
+    }
+    return {status:'connected'};
+  }
 });

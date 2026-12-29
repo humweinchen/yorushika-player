@@ -27,7 +27,7 @@ QQ community: 671581324 · Feedback is welcome
 These are the project's main features. Availability varies by version and platform; see [Releases](https://github.com/Asuka-deer715/yorushika-player/releases) for published installers and release notes.
 
 <table>
-<tr><td width="50%" valign="top"><h3>🎵 Local library</h3><p>Import audio and video, monitor music folders for new or moved files, associate MVs and relink unavailable files.</p></td><td width="50%" valign="top"><h3>☁️ Online playback</h3><p>Connect NetEase Cloud Music, QQ Music or Kugou, search tracks your account can play and set source priority. Desktop playback offers standard, high and lossless quality options, subject to provider and account availability.</p></td></tr>
+<tr><td width="50%" valign="top"><h3>🎵 Local library</h3><p>Import audio and video, monitor music folders for new or moved files, associate MVs and relink unavailable files.</p></td><td width="50%" valign="top"><h3>☁️ Desktop accounts</h3><p>Connect Spotify or YouTube Music to browse playlists and open them in the service.</p></td></tr>
 <tr><td valign="top"><h3>🔎 Search and discovery</h3><p>Search by title, alias, artist or album. Press Enter for full results, browse artist tracks and albums across providers, and revisit recent searches.</p></td><td valign="top"><h3>📦 Backup and migration</h3><p>Desktop backups preserve playlists, favorites, lyric bookmarks, timing and themes. Remap music folders when moving devices; media and credentials are excluded.</p></td></tr>
 <tr><td valign="top"><h3>📝 Playlists and favorites</h3><p>Mix local and online tracks in playlists, save favorites, browse connected accounts' playlists and import public playlist links.</p></td><td valign="top"><h3>▶️ Playback and compact player</h3><p>Control the queue, shuffle, repeat and resume playback; use the compact player, desktop lyrics and system tray.</p></td></tr>
 <tr><td valign="top"><h3>💬 Lyrics and bookmarks</h3><p>View available original lyrics, translations and readings, calibrate timing, seek by line, save a lyric and create a share card.</p></td><td valign="top"><h3>🎧 Listen together</h3><p>Use NetEase accounts to synchronize tracks, playback and explicit seeks with friends, each using their own authorized source.</p></td></tr>
@@ -45,7 +45,7 @@ These are the project's main features. Availability varies by version and platfo
 ## User guide
 
 - **🎵 Local music:** Import & Organize → select files or a folder → play a track.
-- **☁️ Online playback:** Profile → connected accounts → sign in, then search and press Enter for full results. Change online quality from the desktop playback bar.
+- **☁️ Desktop accounts** Connect Spotify or YouTube Music to browse playlists and open them in the service. [OAuth](docs/streaming.md)
 - **📝 Import playlists:** My Playlists → import a playlist link. Importing tracks does not guarantee playback rights.
 - **📦 Backup & migration:** Desktop Settings → Backup & migration → Export or Restore.
 

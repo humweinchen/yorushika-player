@@ -1,4 +1,11 @@
 export const supplementalTranslations:Record<string,readonly [string,string]> = {
+  "请先连接账号": ["先にアカウントを接続してください", "Connect your account first"],
+  "请在浏览器中完成登录": ["ブラウザでログインしてください", "Finish signing in through your browser"],
+  "操作失败，请重试或重新连接账号": ["再試行するか、再接続してください", "Please retry or reconnect your account"],
+  "尚未配置登录，请查看 README": ["ログイン設定が必要です。README をご覧ください", "Sign-in needs setup. See README"],
+  "没有可用的歌单": ["プレイリストがありません", "No playlists available"],
+  "断开连接": ["接続を解除", "Disconnect"],
+  "连接账号": ["アカウントを接続", "Connect account"],
   "最近搜索": ["最近の検索", "Recent Searches"],
   "清除搜索记录": ["検索履歴を消去", "Clear Search History"],
   "收藏歌曲": ["お気に入りに追加", "Save track"],

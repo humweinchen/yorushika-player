@@ -32,7 +32,9 @@ if (diagnostics.length) {
 
 // Preserve imported zero-dependency browser JS partners alongside the TS renderer graph.
 const uiOptions = { ...options, allowJs: true, checkJs: false, module: ts.ModuleKind.ESNext, resolveJsonModule:true, allowSyntheticDefaultImports:true, outDir: path.join(root, 'dist/browser') };
-const ui = ts.createProgram([path.join(root, 'src/desktop/app.ts')], uiOptions);
+// Legacy account panels still have standalone regression tests.
+const uiEntries = ['app.ts', 'online/netease-account-view.ts', 'shell/platform-account-view.ts'];
+const ui = ts.createProgram(uiEntries.map(file => path.join(root, 'src/desktop', file)), uiOptions);
 const uiResult = ui.emit();
 const uiErrors = ts.getPreEmitDiagnostics(ui).concat(uiResult.diagnostics);
 if (uiErrors.length) { console.error(ts.formatDiagnosticsWithColorAndContext(uiErrors, {getCanonicalFileName:f=>f,getCurrentDirectory:()=>root,getNewLine:()=> '\n'})); process.exitCode=1; }

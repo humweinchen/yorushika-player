@@ -18,7 +18,7 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
   {
     selector: '.profile-avatar-button',
     title: ["个人主页与头像", "プロフィールとアイコン", "Profile and avatar"],
-    body: ["左键点击左上角头像进入「我的个人主页」，统一查看你的私人歌单、听歌概览与多平台账号状态；右键头像可随时更换头像或管理主页。", "左上のアイコンをクリックすると、マイプレイリスト、リスニングの概要、各サービスのアカウントを確認できます。右クリックでアイコンの変更やプロフィールの管理ができます。", "Click the avatar in the upper-left to view your private playlists, listening activity, and connected accounts. Right-click it to change your avatar or manage your profile."],
+    body: ["点击头像连接 Spotify 或 YouTube Music，查看歌单并在对应平台打开。右键更换头像。", "アイコンをクリックして Spotify または YouTube Music と連携し、プレイリストを各サービスで開けます。右クリックでアイコンを変更できます。", "Click your avatar to connect Spotify or YouTube Music and open playlists in either service. Right-click to change your avatar."],
     placement: 'bottom',
   },
   {
@@ -65,8 +65,8 @@ const TOUR_STEPS: ReadonlyArray<TourStep> = [
   },
   {
     selector: '#navigation button[data-route="online"]',
-    title: ["在线音源与多平台账号", "オンライン音源とアカウント", "Online sources and accounts"],
-    body: ["登录网易云、QQ 音乐、酷狗或 B 站账号并调整优先级；本地文件可在上方的「导入与整理」中统一管理。", "網易雲音楽、QQ 音楽、酷狗音楽、Bilibili にログインし、音源の優先順位を設定できます。手持ちのファイルは上の「インポートと整理」で管理できます。", "Sign in to NetEase Cloud Music, QQ Music, KuGou, or Bilibili and set your source priority. Manage local files from Import & Organize above."],
+    title: ["在线链接", "オンラインリンク", "Online links"],
+    body: ["在这里保存单曲和视频链接。", "ここで曲や動画のリンクを保存できます。", "Save links to tracks and videos here."],
     placement: 'right',
   },
   {
