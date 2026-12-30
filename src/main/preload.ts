@@ -251,6 +251,7 @@ contextBridge.exposeInMainWorld('onlineLyricDictionary', {
 });
 
 contextBridge.exposeInMainWorld('streaming', {
+  playSpotify: (item: unknown) => ipcRenderer.invoke('spotify:account','play',item),
   setupGoogle: () => ipcRenderer.invoke('youtube-music:setup'),
   async account(provider: string, action: string, id?: string) {
     if (provider === 'spotify') return ipcRenderer.invoke('spotify:account', action, id);

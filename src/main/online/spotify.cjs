@@ -61,19 +61,65 @@ async function authorize(config, openExternal) {
   }
 }
 
+// Control the user's active Spotify device. Only metadata crosses this boundary.
+async function playSpotify(config, item) {
+  if (!item || typeof item.id !== 'string' || item.id.length > 300) return 'unmatched';
+  if (!config.access || config.expires <= Date.now()) return 'offline';
+  const access = config.access;
+  const sequence = config.sequence = (config.sequence ?? 0) + 1;
+  const current = () => sequence === config.sequence && access === config.access;
+  const call = async (path, body) => {
+    const res = await fetch('https://api.spotify.com/v1/' + path, {
+      method: body ? 'PUT' : 'GET', redirect:'error', signal:AbortSignal.timeout(10000),
+      headers: {Authorization:'Bearer ' + access, 'Content-Type':'application/json'},
+      body: body ? JSON.stringify(body) : undefined
+    });
+    if (!res.ok) throw Object.assign(new Error('Spotify'), {status:res.status});
+    return res.status === 204 ? null : res.json();
+  };
+  try {
+    let id = /^spotify:([a-zA-Z0-9]{22})$/.exec(item.id)?.[1];
+    if (!id) {
+      const {title, artist, album} = item;
+      if (![title,artist].every(v => typeof v === 'string' && v.trim() && v.length <= 200)) return 'unmatched';
+      const query = new URLSearchParams({type:'track', limit:'10', q:title+' '+artist});
+      const data = await call('search?' + query);
+      const key = value => String(value ?? '').normalize('NFKC').trim().toLowerCase();
+      const matches = data.tracks.items.filter(track => track && track.is_playable !== false &&
+        key(track.name) === key(title) && track.artists.some(a => key(a.name) === key(artist)) &&
+        (!album || key(track.album?.name) === key(album)));
+      if (matches.length !== 1 || !/^[a-zA-Z0-9]{22}$/.test(matches[0].id)) return 'unmatched';
+      id = matches[0].id;
+    }
+    if (!current()) return 'stale';
+    await call('me/player/play', {uris:['spotify:track:' + id]});
+    for (const delay of [300, 700, 1200]) {
+      await new Promise(resolve => setTimeout(resolve, delay));
+      if (!current()) return 'stale';
+      const state = await call('me/player');
+      if (state?.is_playing && (state.item?.id === id || state.item?.linked_from?.id === id)) return 'playing';
+    }
+    return 'unconfirmed';
+  } catch (error) {
+    if (error.status === 401 && current()) delete config.access;
+    return ({401:'offline',403:'forbidden',404:'device',429:'limit'})[error.status] ?? 'error';
+  }
+}
+
 function registerSpotify(ipcMain, shell, entryUrl, env = process.env) {
   const config = {
     id: env.SPOTIFY_CLIENT_ID || 'a69101b6626f47cc829dacc4df5a0f75',
     // Custom clients retain their existing dynamic loopback registration.
     port: env.SPOTIFY_CLIENT_ID ? 0 : 3000,
     auth: 'https://accounts.spotify.com/authorize', token: 'https://accounts.spotify.com/api/token',
-    scope: 'playlist-read-private playlist-read-collaborative',
+    scope: 'playlist-read-private playlist-read-collaborative user-modify-playback-state user-read-playback-state',
     api: 'https://api.spotify.com/v1/me/playlists?limit=50',
     link: 'https://open.spotify.com/playlist/'
   };
   ipcMain.handle('spotify:account', async (event, action, id) => {
-    if (!['status','connect','disconnect','list','open'].includes(action) || !event.senderFrame || event.senderFrame !== event.sender.mainFrame || event.senderFrame.url !== entryUrl)
+    if (!['status','connect','disconnect','list','open','play'].includes(action) || !event.senderFrame || event.senderFrame !== event.sender.mainFrame || event.senderFrame.url !== entryUrl)
       throw new Error('Invalid request');
+    if (action === 'play') return playSpotify(config, id);
     if (!config.id) return {status:'unconfigured'};
     if (config.expires <= Date.now() || action === 'disconnect') delete config.access;
     try {

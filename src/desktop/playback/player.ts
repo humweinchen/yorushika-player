@@ -42,6 +42,7 @@ export class Player extends EventTarget implements PlaybackController {
   get displayDuration() {
     return this.switchingQuality?.duration ?? this.deferredDuration ?? this.media.duration;
   }
+  remotePlay?: (item:MediaRecord)=>Promise<boolean>;
   prepare?: (item:MediaRecord)=>Promise<MediaRecord|null>;
   private cancelInitialSeek:()=>void=()=>{};
   private cancelOnlineSeek:()=>void=()=>{};
@@ -146,6 +147,11 @@ export class Player extends EventTarget implements PlaybackController {
     const generation=++this.generation;
     // 所有请求先通知恢复链重置尝试记录；有效条目绝不交给 prepare 改源。
     this.dispatchEvent(new CustomEvent('play-request',{detail:item}));
+    if(item.kind==='audio' && !item.url && this.remotePlay && /^(spotify|apple|youtube|catalog-audio):/.test(item.id)){
+      const handled = await this.remotePlay(item);
+      if(generation!==this.generation || handled)return;
+      item={...item,missing:true};
+    }
     if(item.missing&&this.prepare){
       this.preparing={generation,item};
       let resolved:MediaRecord|null;

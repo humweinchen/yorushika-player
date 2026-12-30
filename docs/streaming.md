@@ -4,6 +4,10 @@ Open your avatar → Connected accounts, choose Spotify or YouTube Music, and co
 
 The profile shows the first 50 Spotify playlists. Google exposes playlists owned by your YouTube channel through YouTube Data API v3. Some may contain videos or be unavailable in YouTube Music. Saved playlists from other channels, listening history and the full Music library are outside this integration. These connections do not provide audio streams to the local player or change existing search providers.
 
+## Spotify Connect playback
+
+Reconnect Spotify to grant playback control and playback state access. Spotify Premium and an active Spotify device are required. Start playback in Spotify on the intended device, then click Play on an imported Spotify track in Yorushika Player. The app sends the track ID to Spotify Connect and checks the currently playing track. Entries without a Spotify ID require a unique matching title, artist and, when supplied, album. Use Spotify for transport controls, volume and queue management. The local progress bar only tracks local player sessions.
+
 ## Configure before launching
 
 Configure either or both services. Keep credentials out of source control.

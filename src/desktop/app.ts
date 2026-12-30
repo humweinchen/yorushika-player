@@ -861,6 +861,25 @@ player.addEventListener('play-request',event=>{
  plannedRetry='';recovering=false;attemptedSources.add(item.id);
 });
 player.addEventListener('playback-blocked',()=>notify(uiTextTW('播放被浏览器暂时阻止，请点击播放按钮继续；未切换您选择的音源。')));
+const spotifyMessages:Record<string,string>={
+ playing:'Spotify 设备正在播放所选歌曲。请用 Spotify 控制播放。',
+ device:'请在 Spotify 客户端播放任意歌曲以激活设备，然后重试。',
+ forbidden:'Spotify 拒绝播放。请检查 Premium 会员、应用权限和设备限制。',
+ offline:'请在我的主页重新连接 Spotify 并授权控制播放。',
+ unmatched:'Spotify 找不到唯一匹配的版本，请在 Spotify 中选择歌曲。',
+ unconfirmed:'Spotify 尚未确认播放，请检查当前设备。',
+ limit:'Spotify 请求过于频繁，请稍后重试。',
+ error:'无法连接 Spotify，请检查网络后重试。'
+};
+player.remotePlay=async item=>{
+ const ticket=recoveryTicket;
+ const result=await window.streaming.playSpotify({id:item.id,...item.routing}).catch(()=>'error');
+ if(ticket!==recoveryTicket || result==='stale')return true;
+ if(result==='offline' && !item.id.startsWith('spotify:'))return false;
+ if(result==='playing'){player.audio.pause();player.video.pause();}
+ notify(uiTextTW(spotifyMessages[result]??spotifyMessages.error),5500);
+ return true;
+};
 player.prepare=async item=>{
  const ticket=recoveryTicket;
  // 不在播放前用登录探测或同名本地匹配否决明确选择的源。

@@ -200,3 +200,31 @@ test('official video has its own back button and never shows the background song
     assert.deepEqual(mounted, officialSource ? [] : ['story', 'atlas', 'mode']);
   }
 });
+
+test('Spotify playlist Play routes to Connect without loading an empty URL or checking old providers', async t => {
+  const player=fixture(t);
+  const item={id:'spotify:0123456789ABCDEFGHIJKL',kind:'audio',name:'Artist - Song',url:'',missing:false,routing:{title:'Song',artist:'Artist'}};
+  const calls=[];
+  const exposed={};
+  const electron={
+    contextBridge:{exposeInMainWorld(name,api){exposed[name]=api;}},
+    ipcRenderer:{async invoke(channel,action,row){
+      assert.equal(channel,'spotify:account');
+      assert.equal(action,'play');
+      calls.push(row.id);
+      return 'playing';
+    }}
+  };
+  runInNewContext(readFileSync(new URL('../dist/main/preload.js',import.meta.url),'utf8'),{
+    process:{platform:'win32',argv:[],env:{}},exports:{},require:()=>electron
+  });
+  const notices=[];
+  runInNewContext(app.slice(app.indexOf('const spotifyMessages'),app.indexOf('player.prepare = async')),{
+    player,window:exposed,recoveryTicket:1,notify:text=>notices.push(text),uiTextTW:text=>text
+  });
+  player.prepare=()=>assert.fail('old providers');
+  await player.play(item,[item]);
+  assert.deepEqual(calls,[item.id]);
+  assert.match(notices[0],/Spotify/);
+  assert.equal(player.media.paused,true);
+});

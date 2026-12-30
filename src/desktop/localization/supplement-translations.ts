@@ -1,4 +1,12 @@
 export const supplementalTranslations:Record<string,readonly [string,string]> = {
+  "Spotify 设备正在播放所选歌曲。请用 Spotify 控制播放。": ["Spotify で再生中です。操作は Spotify で行ってください。", "Playing on your Spotify device. Use Spotify for playback controls."],
+  "请在 Spotify 客户端播放任意歌曲以激活设备，然后重试。": ["Spotify で曲を再生してから再試行してください。", "Play a song in Spotify to activate a device, then retry."],
+  "Spotify 拒绝播放。请检查 Premium 会员、应用权限和设备限制。": ["Spotify Premium、アプリの権限、デバイスの制限を確認してください。", "Spotify denied playback. Check Premium, app permissions and device restrictions."],
+  "请在我的主页重新连接 Spotify 并授权控制播放。": ["プロフィールから Spotify に再接続して再生操作を許可してください。", "Reconnect Spotify from your profile and allow playback control."],
+  "Spotify 找不到唯一匹配的版本，请在 Spotify 中选择歌曲。": ["一致するバージョンを特定できません。Spotify で曲を選択してください。", "Couldn’t identify a unique version. Choose the track in Spotify."],
+  "Spotify 尚未确认播放，请检查当前设备。": ["Spotify で再生を確認できません。デバイスを確認してください。", "Spotify hasn’t confirmed playback. Check your active device."],
+  "Spotify 请求过于频繁，请稍后重试。": ["しばらくしてから再試行してください。", "Too many Spotify requests. Try again later."],
+  "无法连接 Spotify，请检查网络后重试。": ["Spotify に接続できません。ネットワークを確認してください。", "Unable to reach Spotify. Check your connection."],
   "端口 3000 已被占用。请关闭使用它的应用，然后重试。": ["ポート 3000 を使用中のアプリを閉じて再試行してください。", "Port 3000 is busy. Close the app using it and try again."],
   "无法打开浏览器。请检查系统默认浏览器后重试。": ["既定のブラウザを確認して再試行してください。", "Couldn’t open your browser. Check your default browser and try again."],
   "登录超时。请重试并在两分钟内完成登录。": ["時間切れです。再試行して2分以内にログインしてください。", "Sign-in timed out. Try again and finish within two minutes."],

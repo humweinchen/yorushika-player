@@ -22,6 +22,7 @@ type Result = {
 declare global {
   interface Window {
     streaming: {
+      playSpotify(item: {id:string; title?:string; artist?:string; album?:string}): Promise<string>;
       setupGoogle(): Promise<void>;
       account(provider: Provider, action: 'status' | 'connect' | 'disconnect' | 'list' | 'open', id?: string): Promise<Result>;
     };

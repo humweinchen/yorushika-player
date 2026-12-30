@@ -16,6 +16,9 @@ for (const occupied of [false, true]) {
       t.after(() => blocker.close());
     }
     let redirect;
+    const trackId='0123456789ABCDEFGHIJKL';
+    let playStatus=204, confirmedId=trackId, plays=0;
+    const item={id:'spotify:'+trackId};
     const localFetch = globalThis.fetch;
     let handler, challenge, opened, invalidState;
     const shell = {async openExternal(target) {
@@ -26,6 +29,8 @@ for (const occupied of [false, true]) {
         return;
       }
       assert.equal(query.get('client_id'), 'a69101b6626f47cc829dacc4df5a0f75');
+      assert.ok(query.get('scope').split(' ').includes('user-modify-playback-state'));
+      assert.ok(query.get('scope').split(' ').includes('user-read-playback-state'));
       redirect = query.get('redirect_uri');
       assert.match(redirect, /^http:\/\/127\.0\.0\.1:\d+\/callback$/);
       assert.equal(new URL(redirect).port === '3000', !occupied);
@@ -37,6 +42,20 @@ for (const occupied of [false, true]) {
       await localFetch(callback);
     }};
     t.mock.method(globalThis, 'fetch', async (url, options) => {
+      if (url.startsWith('https://api.spotify.com/v1/')) {
+        assert.equal(options.headers.Authorization,'Bearer mock');
+        if (url.endsWith('/me/player/play')) {
+          assert.equal(options.method,'PUT');
+          assert.deepEqual(JSON.parse(options.body), {uris:['spotify:track:'+trackId]});
+          plays++;
+          return new Response(null,{status:playStatus});
+        }
+        if (url.endsWith('/me/player')) return Response.json({is_playing:true,item:{id:confirmedId}});
+        if (url.includes('/search?')) return Response.json({tracks:{items:[
+          {name:'Test',artists:[{name:'Artist'}],id:trackId,album:{name:'Studio'}},
+          {name:'Test',artists:[{name:'Artist'}],id:'0123456789012345678901',album:{name:'Live'}}
+        ]}});
+      }
       if (options.body) {
         assert.equal(options.body.has('client_secret'), false);
         assert.equal(options.body.get('redirect_uri'), redirect);
@@ -51,6 +70,20 @@ for (const occupied of [false, true]) {
     await assert.rejects(handler({},'connect'));
     assert.deepEqual(await call('connect'),{status:'connected'});
     assert.equal(invalidState,400);
+    if (!occupied) {
+      const catalog={id:'catalog-audio:test',title:'Test',artist:'Artist'};
+      assert.equal(await call('play',catalog),'unmatched');
+      assert.equal(plays,0);
+      assert.equal(await call('play',{...catalog,album:'Studio'}),'playing');
+      assert.equal(await call('play',item),'playing');
+      assert.equal(plays,2);
+      confirmedId='different';
+      assert.equal(await call('play',item),'unconfirmed');
+      for (const [code,reason] of [[404,'device'],[403,'forbidden'],[429,'limit']]) {
+        playStatus=code;
+        assert.equal(await call('play',item),reason);
+      }
+    }
     assert.deepEqual(await call('list'),{status:'connected',lists:[{id:'abc',name:'A'}]});
     assert.equal((await call('open','../bad')).status,'error');
     await call('open','abc');
