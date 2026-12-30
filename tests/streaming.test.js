@@ -1,3 +1,5 @@
+import { createServer } from 'node:net';
+import { once } from 'node:events';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -5,8 +7,15 @@ import { registerSpotify } from '../src/main/online/spotify.cjs';
 
 const frame = {url:'file:///app'};
 const event = {senderFrame:frame, sender:{mainFrame:frame}};
-{
-  test('Spotify uses PKCE, returns playlist metadata and forgets the session', async t => {
+for (const occupied of [false, true]) {
+  test('Spotify PKCE and playlist session with port 3000 ' + (occupied ? 'busy' : 'free'), async t => {
+    if (occupied) {
+      const blocker = createServer();
+      blocker.listen(3000, '127.0.0.1');
+      await once(blocker, 'listening');
+      t.after(() => blocker.close());
+    }
+    let redirect;
     const localFetch = globalThis.fetch;
     let handler, challenge, opened, invalidState;
     const shell = {async openExternal(target) {
@@ -17,7 +26,9 @@ const event = {senderFrame:frame, sender:{mainFrame:frame}};
         return;
       }
       assert.equal(query.get('client_id'), 'a69101b6626f47cc829dacc4df5a0f75');
-      assert.equal(query.get('redirect_uri'), 'http://127.0.0.1:3000/callback');
+      redirect = query.get('redirect_uri');
+      assert.match(redirect, /^http:\/\/127\.0\.0\.1:\d+\/callback$/);
+      assert.equal(new URL(redirect).port === '3000', !occupied);
       challenge = query.get('code_challenge');
       const callback = new URL(query.get('redirect_uri'));
       callback.searchParams.set('code','test');
@@ -28,7 +39,7 @@ const event = {senderFrame:frame, sender:{mainFrame:frame}};
     t.mock.method(globalThis, 'fetch', async (url, options) => {
       if (options.body) {
         assert.equal(options.body.has('client_secret'), false);
-        assert.equal(options.body.get('redirect_uri'), 'http://127.0.0.1:3000/callback');
+        assert.equal(options.body.get('redirect_uri'), redirect);
         assert.equal(createHash('sha256').update(options.body.get('code_verifier')).digest('base64url'), challenge);
         return Response.json({access_token:'mock', expires_in:3600});
       }

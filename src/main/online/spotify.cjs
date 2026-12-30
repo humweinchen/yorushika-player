@@ -16,7 +16,15 @@ async function authorize(config, openExternal) {
   try {
     const code = await new Promise((resolve, reject) => {
       timer = setTimeout(() => reject(new Error('Timeout')), 120000);
-      server.on('error', reject);
+      // Keep the registered fixed port when available. Only retry a failed bind.
+      server.once('error', error => {
+        if (!config.port || server.listening || !['EADDRINUSE', 'EACCES'].includes(error.code)) {
+          reject(error);
+          return;
+        }
+        server.once('error', reject);
+        server.listen(0, '127.0.0.1');
+      });
       server.on('request', (req, res) => {
         if (!req.url.startsWith('/callback?')) return res.writeHead(400).end();
         const url = new URL(req.url, 'http://127.0.0.1');
@@ -29,7 +37,7 @@ async function authorize(config, openExternal) {
         if (code) resolve(code);
         else reject(new Error('Cancelled'));
       });
-      server.listen(config.port, '127.0.0.1', () => {
+      server.once('listening', () => {
         redirect_uri = 'http://127.0.0.1:' + server.address().port + '/callback';
         const query = new URLSearchParams({
           client_id: config.id, redirect_uri, state, response_type: 'code', scope: config.scope,
@@ -37,6 +45,7 @@ async function authorize(config, openExternal) {
         });
         openExternal(config.auth + '?' + query).catch(() => reject(new Error('Browser')));
       });
+      server.listen(config.port, '127.0.0.1');
     });
     return await request(config.token, {
       method: 'POST',
